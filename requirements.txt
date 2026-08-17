@@ -1,0 +1,15 @@
+# Python 3.14 上必须用有 cp314 预编译 wheel 的版本，
+# 否则 pip 会尝试本地编译（这台机器没有 MSVC 编译器）。
+fastapi==0.121.1
+uvicorn==0.38.0
+python-multipart==0.0.20
+PyYAML==6.0.3
+
+# 脚本引擎用：日报/会议纪要出 PDF。Pillow 只用来读图片尺寸和转格式。
+reportlab==4.4.4
+pillow==12.0.0
+
+# 托盘模式用：Windows 系统托盘图标（右下角后台服务）。
+pystray==0.19.5
+
+# 说明：模型调用走 urllib（标准库），不装 openai/httpx —— 少一个依赖少一处版本坑。

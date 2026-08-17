@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>项目中台 · 配色预览</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#FAFBFD;--card:#fff;--line:#EDF0F5;--line2:#E3E8F0;
+  --tx:#101828;--tx2:#5A6675;--tx3:#98A2B3;
+  --wdot:#EFB024;--wbg:#FEF8EC;--wtx:#96580A;
+  --r:14px;
+  --sh:0 1px 2px rgba(16,24,40,.05);
+  --shh:0 10px 28px -8px rgba(16,24,40,.14),0 2px 6px rgba(16,24,40,.05);
+}
+body[data-p=a]{--ac:#2563EB;--ach:#1D4ED8;--actx:#1D4ED8;--soft:#EFF6FF;--acl:#D8E6FE}
+body[data-p=b]{--ac:#1E3A8A;--ach:#16306F;--actx:#1E3A8A;--soft:#EEF2FB;--acl:#D6E0F5}
+body[data-p=c]{--ac:#0EA5E9;--ach:#0284C7;--actx:#0369A1;--soft:#F0F9FF;--acl:#CDEBFB}
+body[data-p=d]{--ac:#4353E8;--ach:#3543D4;--actx:#3A47D6;--soft:#F1F2FE;--acl:#DCDFFC}
+body[data-p=e]{--ac:#0F62FE;--ach:#0043CE;--actx:#0043CE;--soft:#EDF4FF;--acl:#D0E2FF}
+html{-webkit-font-smoothing:antialiased}
+body{
+  background:var(--bg);color:var(--tx);
+  font:400 14px/1.55 "PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+
+/* ---------- 顶栏 ---------- */
+.top{
+  position:sticky;top:0;z-index:9;background:rgba(250,251,253,.88);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+}
+.top .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:-.2px}
+.logo{
+  width:26px;height:26px;border-radius:8px;background:var(--ac);
+  display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;
+}
+.seg{
+  margin-left:auto;display:flex;gap:2px;padding:3px;
+  background:#F1F3F7;border-radius:11px;
+}
+.seg button{
+  border:0;background:0;cursor:pointer;padding:6px 13px;border-radius:8px;
+  font:inherit;font-size:13px;color:var(--tx2);white-space:nowrap;
+  transition:background .15s,color .15s;
+}
+.seg button:hover{color:var(--tx)}
+.seg button[aria-selected=true]{background:#fff;color:var(--actx);font-weight:600;box-shadow:var(--sh)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ac);flex:none}
+
+/* ---------- 汇总条 ---------- */
+.sum{display:flex;gap:10px;padding:26px 0 6px;flex-wrap:wrap}
+.stat{
+  flex:1 1 0;min-width:132px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r);padding:15px 17px;cursor:pointer;
+  transition:border-color .16s,box-shadow .16s,transform .16s;
+}
+.stat:hover{border-color:var(--acl);box-shadow:var(--sh);transform:translateY(-1px)}
+.stat.on{border-color:var(--ac);background:var(--soft)}
+.stat b{display:block;font-size:25px;font-weight:600;letter-spacing:-.7px;line-height:1.15}
+.stat span{display:block;margin-top:3px;font-size:12.5px;color:var(--tx2)}
+.stat.money b{font-size:21px}
+.stat.warn b{color:var(--wtx)}
+
+/* ---------- 段标题 ---------- */
+.sec{display:flex;align-items:center;gap:9px;margin:34px 0 14px}
+.sec h2{font-size:13px;font-weight:600;color:var(--tx2);letter-spacing:.3px}
+.sec .n{
+  font-size:11.5px;color:var(--tx3);background:#F1F3F7;
+  border-radius:6px;padding:1px 7px;font-weight:500;
+}
+.sec .ln{flex:1;height:1px;background:var(--line)}
+
+/* ---------- 卡片网格 ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:19px 20px 17px;cursor:pointer;position:relative;
+  transition:border-color .16s,box-shadow .18s,transform .18s;
+}
+.card:hover{border-color:var(--acl);box-shadow:var(--shh);transform:translateY(-2px)}
+.card .no{font:600 11.5px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--tx3);letter-spacing:.6px}
+.card h3{
+  margin:9px 0 3px;font-size:15.5px;font-weight:600;letter-spacing:-.2px;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.card .cl{font-size:12.5px;color:var(--tx2)}
+.stage{
+  display:inline-flex;align-items:center;gap:6px;margin-top:14px;
+  background:var(--soft);color:var(--actx);border-radius:999px;
+  padding:4px 11px 4px 9px;font-size:12px;font-weight:500;
+}
+.stage i{width:5px;height:5px;border-radius:50%;background:var(--ac);flex:none}
+.bar{display:flex;gap:3px;margin-top:14px}
+.bar s{height:3px;flex:1;border-radius:2px;background:#EDF0F5}
+.bar s.d{background:var(--ac)}
+.bar s.c{background:var(--acl)}
+.meta{
+  display:flex;align-items:baseline;gap:8px;margin-top:15px;
+  padding-top:14px;border-top:1px solid var(--line);
+}
+.meta .m{font-size:15px;font-weight:600;letter-spacing:-.3px}
+.meta .u{font-size:12px;color:var(--tx2)}
+.meta .who{margin-left:auto;font-size:12px;color:var(--tx2)}
+.act{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:12px;color:var(--tx3)}
+.act.w{color:var(--wtx)}
+.act .d{width:6px;height:6px;border-radius:50%;background:#D5DAE2;flex:none}
+.act.w .d{background:var(--wdot)}
+.card.w{background:var(--wbg);border-color:#F5E4C0}
+.ents{display:flex;gap:5px;margin-top:14px;flex-wrap:wrap}
+.ents a{
+  font-size:11.5px;color:var(--tx2);text-decoration:none;
+  border:1px solid var(--line2);border-radius:7px;padding:3px 9px;background:#fff;
+  transition:color .14s,border-color .14s;
+}
+.ents a:hover{color:var(--actx);border-color:var(--acl)}
+.tag{
+  position:absolute;top:19px;right:20px;font-size:10.5px;font-weight:500;
+  color:var(--actx);background:var(--soft);border-radius:5px;padding:2px 6px;
+}
+.bt{
+  display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;font:inherit;
+  background:var(--ac);color:#fff;border-radius:10px;padding:9px 17px;
+  font-size:13.5px;font-weight:500;transition:background .15s;
+}
+.bt:hover{background:var(--ach)}
+.note{padding:44px 0 60px;color:var(--tx3);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body data-p="a">
+
+<div class="top"><div class="wrap">
+  <div class="brand"><span class="logo">中</span>项目中台</div>
+  <div class="seg" role="tablist">
+    <button role="tab" aria-selected="true"  data-t="a">靛蓝 2563EB</button>
+    <button role="tab" aria-selected="false" data-t="b">深靠蓝 1E3A8A</button>
+    <button role="tab" aria-selected="false" data-t="c">青蓝 0EA5E9</button>
+    <button role="tab" aria-selected="false" data-t="d">蓝紫之间 4353E8</button>
+    <button role="tab" aria-selected="false" data-t="e">正蓝 0F62FE</button>
+  </div>
+</div></div>
+
+<div class="wrap">
+
+  <div class="sum">
+    <div class="stat on"><b>21</b><span>在建项目</span></div>
+    <div class="stat"><b>3</b><span>方案设计</span></div>
+    <div class="stat"><b>5</b><span>进场施工</span></div>
+    <div class="stat"><b>4</b><span>验收竣工</span></div>
+    <div class="stat warn"><b>6</b><span>超 7 天没动</span></div>
+    <div class="stat money"><b>286.4 万</b><span>未收款</span></div>
+  </div>
+
+  <div class="sec"><h2>最近查看</h2><span class="n">3</span><span class="ln"></span></div>
+  <div class="grid" id="g1"></div>
+
+  <div class="sec"><h2>在建项目</h2><span class="n">21</span><span class="ln"></span>
+    <button class="bt">＋ 新建项目</button>
+  </div>
+  <div class="grid" id="g2"></div>
+
+  <p class="note">以上是主表的样子：卡片网格、顶部可点筛选的汇总、最近查看单独一区、超 7 天没动的变黄。<br>
+  内容是盘上的真实项目名，金额是假的。切换顶上的按钮看不同的蓝。</p>
+</div>
+
+<script>
+const S=["需求确认","方案设计","进场施工","验收竣工","项目结算"];
+function card(p){
+  const st=S.indexOf(p.s);
+  const bar=S.map((_,i)=>`<s class="${i<st?'c':i===st?'d':''}"></s>`).join("");
+  const ents=["方案汇总","合同/输入","报价单","施工图"]
+    .map(e=>`<a href="#" onclick="return false">${e}</a>`).join("");
+  const w=p.d>7;
+  return `<div class="card${w?' w':''}">
+    ${p.t?`<span class="tag">${p.t}</span>`:""}
+    <div class="no">${p.n}</div>
+    <h3>${p.name}</h3>
+    <div class="cl">${p.c}</div>
+    <div class="stage"><i></i>${p.s}</div>
+    <div class="bar">${bar}</div>
+    <div class="meta"><span class="m">${p.a}</span><span class="u">万 · 已收 ${p.r} 万</span>
+      <span class="who">${p.o}</span></div>
+    <div class="act${w?' w':''}"><span class="d"></span>${p.d} 天前有更新</div>
+    <div class="ents">${ents}</div>
+  </div>`;
+}
+const A=[
+ {n:"33 · 20260805",name:"霞客国际文旅中心 巡游演艺",c:"江阴霞客文旅",s:"方案设计",a:"120",r:"36",o:"李",d:1,t:"刚看过"},
+ {n:"32 · 20260902",name:"腾晖展厅",c:"腾晖科技",s:"需求确认",a:"48",r:"0",o:"王",d:2,t:"刚看过"},
+ {n:"30 · 20260702",name:"帆软 2026 智数大会",c:"帆软软件",s:"进场施工",a:"86",r:"52",o:"张",d:3,t:"刚看过"},
+];
+const B=[
+ {n:"31 · 20260901",name:"霞客国际文旅中心 vi设计",c:"江阴霞客文旅",s:"需求确认",a:"22",r:"0",o:"李",d:4},
+ {n:"29 · 20260626",name:"布勒 BSA 视频制作",c:"布勒机械",s:"验收竣工",a:"31",r:"24",o:"陈",d:9},
+ {n:"28 · 20260625",name:"无锡国旅·舜山焦溪专属水乡慢·生活节",c:"无锡国旅",s:"进场施工",a:"156",r:"78",o:"张",d:2},
+ {n:"27 · 20260623",name:"江大 AI 少年营 夏令营",c:"江南大学",s:"项目结算",a:"18",r:"18",o:"王",d:12},
+ {n:"26 · 20260522",name:"中远展厅",c:"中远海运",s:"进场施工",a:"94",r:"40",o:"陈",d:5},
+ {n:"21 · 20260529",name:"常州国际冰淇淋节",c:"常州文旅",s:"验收竣工",a:"67",r:"55",o:"李",d:16},
+];
+g1.innerHTML=A.map(card).join("");
+g2.innerHTML=B.map(card).join("");
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-selected","false"));
+  b.setAttribute("aria-selected","true");
+  document.body.dataset.p=b.dataset.t;
+});
+document.querySelectorAll(".stat").forEach(s=>s.onclick=()=>{
+  document.querySelectorAll(".stat").forEach(x=>x.classList.remove("on"));
+  s.classList.add("on");
+});
+</script>
+</body>
+</html>

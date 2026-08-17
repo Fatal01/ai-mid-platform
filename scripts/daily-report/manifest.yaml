@@ -1,0 +1,54 @@
+# 施工日报。
+#
+# 输入：一段话 + 几张照片。
+# 输出：日报 PDF 存到「07 工作过程稿（…）/日报」，同时把一段简述回写到应用里，
+#       主表卡片的「最近动态」就能看到。
+
+name: 施工日报
+description: 一段话加几张现场照片，生成日报 PDF，并把简述回写到项目动态。
+entry: run.py
+order: 20
+
+output_dir_key: daily_report_dir
+
+# 后台跑，跟会议纪要一样：点了「开始」窗口就关，不用对着弹窗等。
+# 日报比纪要更该这样 —— 现场发几张照片上来，照片要拷到盘上、还要压进 PDF，
+# 加上调模型，比纪要更慢，而且人往往是在工地上顺手交一份就走。
+# 进度在项目详情页右边的「脚本运行」里，跑完那条自己变成「点开看」。
+background: true
+
+# 这个要回写「最近动态」—— 需求第十一节明确要求的。
+# 后台跑不影响回写：那一步在子进程收工之后做，跟同步那条路径是同一段代码；
+# 「脚本运行」那栏轮询到跑完会让详情页重载，最近动态跟着就更新了。
+writes_note: true
+
+fields:
+  - key: report_date
+    label: 日期
+    type: date
+    required: true
+
+  - key: content
+    label: 今天干了什么
+    type: textarea
+    required: true
+    placeholder: 一段话就行，不用分条。比如：今天主要在做西广场的舞台钢架，
+      三个人上工，钢架搭了大概七成，明天上午能收尾。灯具到货了但少了两台摇头灯，
+      已经让厂家补发。
+
+  - key: photos
+    label: 现场照片
+    type: files
+    accept: .jpg,.jpeg,.png,.webp,.bmp
+    multiple: true
+    placeholder: 拖几张现场照片进来
+
+  - key: weather
+    label: 天气
+    type: text
+    placeholder: 可留空
+
+  - key: crew
+    label: 施工人数
+    type: text
+    placeholder: 可留空

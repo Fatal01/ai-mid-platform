@@ -1,0 +1,45 @@
+# 每日汇报。
+#
+# 把应用里这一天的动态和记录汇总成一份汇报 PDF。跟另外两个脚本不一样的地方：
+# 它不挂在某个项目上，看的是全公司在办的项目 —— 所以 scope: global。
+#
+# 一般不用手点，在设置页里配个定时（比如工作日 18:10）让它自己跑。
+
+name: 每日汇报
+description: 把今天各个项目的动态、改动、款项汇总成一份汇报 PDF，AI 写导读。适合配定时任务每天自动跑。
+entry: run.py
+order: 30
+
+# 不挂具体项目：产物不进任何项目文件夹。
+# 这个键是脚本引擎认的，没有它的脚本一律要求先选项目。
+scope: global
+
+# 按年份归档：{year} 跑的时候换成汇报日期那一年，也就是写到
+# 「02 项目中心\2026\_汇报\」—— 跟项目目录一个层级习惯，按年翻。
+# 下划线开头，扫描时不会被当成项目目录。
+output_root_dir: "{year}/_汇报"
+
+# 要应用把库里的数据（在办项目 + 时间线）一起塞进 stdin。
+# 脚本自己不连库 —— 库在部署机本地，脚本只认 stdin 那个 JSON，这条边界不破。
+needs_snapshot: true
+
+fields:
+  - key: report_date
+    label: 汇报日期
+    type: date
+    required: true
+
+  - key: span
+    label: 统计范围
+    type: select
+    options:
+      - 当天
+      - 最近 3 天
+      - 最近 7 天
+    default: 当天
+    placeholder: 定时跑的时候按这个范围往前取
+
+  - key: note
+    label: 补充说明
+    type: textarea
+    placeholder: 可留空。写在这儿的话会一并交给 AI，比如「本周重点看霞客的巡游演艺进度」。

@@ -1,0 +1,893 @@
+/* 靛蓝 #2563EB。配色是在 preview/theme-preview.html 里挑定的那一套，
+   这里的变量名和那个预览页一致，改主色只改 --ac 这一组。
+
+   渐变一律只在「蓝 → 天蓝 → 青」之间走，不掺紫。想调艳一点就动 --ac2 / --ac3，
+   别往色环的另一边挪。 */
+
+/* 让 --ang 能被动画插值。没注册的自定义属性在 @keyframes 里是「离散」的，
+   转到 360deg 会一格一格跳。浏览器不认这条时下面的 conic 那行整体失效，
+   卡片边框退回静态渐变 —— 所以每处 conic 前面都留了一行 linear 兜底。 */
+@property --ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  --bg: #FAFBFD;
+  --card: #fff;
+  --line: #EDF0F5;
+  --line2: #E3E8F0;
+  --tx: #101828;
+  --tx2: #5A6675;
+  --tx3: #98A2B3;
+
+  --ac: #2563EB;
+  --ach: #1D4ED8;
+  --actx: #1D4ED8;
+  --soft: #EFF6FF;
+  --acl: #D8E6FE;
+
+  /* 渐变用的两个副色：天蓝、青。都还在蓝系里，只是更亮，用来提亮度不换色相。 */
+  --ac2: #0EA5E9;
+  --ac3: #22C7C7;
+  /* 走一圈的四段。首尾同色，转到 360° 时接得上，看不出断点。 */
+  --grad: var(--ac), var(--ac2), var(--ac3), var(--ac2), var(--ac);
+  /* 「白底 + 浅蓝一抹」。按钮、标签都用这一对，改深浅只改这两行。 */
+  --wash: linear-gradient(105deg, #fff 32%, var(--soft));
+  --washh: linear-gradient(105deg, var(--soft) 18%, #DCE9FE);
+  /* 蓝色投影。之前是 8px 24px 的一大团光，压到 1px 2px —— 只要一点点厚度，不要光晕。 */
+  --shac: 0 1px 2px rgba(37, 99, 235, .14);
+
+  /* 超时提醒。按需求只有黄色这一级，没有红色第二级。 */
+  --wdot: #EFB024;
+  --wbg: #FEF8EC;
+  --wtx: #96580A;
+  --wline: #F5E4C0;
+
+  --err: #B42318;
+  --errbg: #FEF3F2;
+  --errline: #FDA29B;
+  --ok: #067647;
+  --okbg: #ECFDF3;
+
+  --r: 14px;
+  --sh: 0 1px 2px rgba(16, 24, 40, .05);
+  --shh: 0 10px 28px -8px rgba(16, 24, 40, .14), 0 2px 6px rgba(16, 24, 40, .05);
+  --shm: 0 18px 50px -12px rgba(16, 24, 40, .28);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-font-smoothing: antialiased; }
+
+body {
+  background: var(--bg);
+  color: var(--tx);
+  font: 400 14px/1.55 "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+a { color: var(--actx); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+
+/* ---------- 动效 ----------
+   这一整节都是装饰。系统里勾了「减少动态效果」就全停（文件末尾那条 media），
+   停掉之后布局和颜色不变，只是不动。 */
+
+/* 渐变边框绕着卡片转 */
+@keyframes spin-ang { to { --ang: 360deg; } }
+/* 长条渐变横向流动，用在进度条、顶栏那道细线上 */
+@keyframes slide-bg { to { background-position: 200% 50%; } }
+/* 内容进场：往上抬一点点。列表里配 animation-delay 逐个出来。
+   用它的地方一律配 backwards 而不是 both，原因见下面 .rise 那条。 */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* 呼吸的小圆点，用在「有动态」那类状态点上 */
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .34); }
+  70% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); }
+}
+
+/* 首屏进场。.grid 里的卡片错开 40ms 依次抬起来，第 9 张往后不再叠加延迟 ——
+   项目多的时候不该让人等一串动画放完。
+
+   fill-mode 是 backwards，不是 both。这不是抠细节，both 会留下一个真的 bug：
+   动画停在最后一帧不撤，而最后一帧写着 transform: none —— 浏览器把这个「填充中」
+   的值算成 matrix(1,0,0,1,0,0)，不是 none。单位矩阵照样建立包含块，于是里面
+   position: fixed 的东西（弹窗遮罩、提示条）就不再相对视口定位，而是相对这个元素。
+   表现出来就是打开预览时只有正文那一栏变灰，旁边没盖上。
+   backwards 只在延迟期间预置起始帧，动画跑完就撒手，元素回到自己本来的样子 ——
+   而 to 那一帧本来就等于元素的常态（opacity 1、不位移），所以观感一模一样。 */
+.rise { animation: rise .34s cubic-bezier(.2, .7, .3, 1) backwards; }
+.grid > * { animation: rise .34s cubic-bezier(.2, .7, .3, 1) backwards; }
+.grid > :nth-child(1) { animation-delay: 0ms; }
+.grid > :nth-child(2) { animation-delay: 40ms; }
+.grid > :nth-child(3) { animation-delay: 80ms; }
+.grid > :nth-child(4) { animation-delay: 120ms; }
+.grid > :nth-child(5) { animation-delay: 160ms; }
+.grid > :nth-child(6) { animation-delay: 200ms; }
+.grid > :nth-child(7) { animation-delay: 240ms; }
+.grid > :nth-child(n+8) { animation-delay: 280ms; }
+
+/* ---------- 顶栏 ---------- */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(250, 251, 253, .88);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+/* 顶栏底下那道线。
+   原来是 2px 满宽的蓝色实带，横在页面顶上太硬。现在改成 1px、两端淡出到透明，
+   中间也只有半透明的浅蓝 —— 更像一道底纹，不像一条杠。
+   还是慢慢流的，「服务活着」那个作用没丢（这套没配开机自启，值得有个活体征）。 */
+.top::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg,
+    transparent, rgba(37, 99, 235, .22) 22%, rgba(34, 199, 199, .3) 50%,
+    rgba(37, 99, 235, .22) 78%, transparent);
+  background-size: 200% 100%;
+  animation: slide-bg 14s linear infinite;
+}
+.top .wrap { display: flex; align-items: center; gap: 18px; height: 64px; }
+.brand {
+  display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px;
+  letter-spacing: -.2px; color: inherit; text-decoration: none; flex: none;
+}
+.logo {
+  width: 26px; height: 26px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--ac), var(--ac2) 55%, var(--ac3));
+  box-shadow: var(--shac);
+  display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700;
+  transition: transform .22s cubic-bezier(.2, .7, .3, 1);
+}
+.brand:hover .logo { transform: rotate(-6deg) scale(1.06); }
+.navlink {
+  color: var(--tx2); text-decoration: none; font-size: 13.5px; padding: 6px 10px;
+  border-radius: 8px; position: relative;
+  transition: color .16s, background .16s;
+}
+.navlink:hover { color: var(--tx); background: #F1F3F7; }
+.navlink.on { color: var(--actx); background: var(--soft); font-weight: 500; }
+/* 当前页底下一小截渐变，比整块底色更轻，也更说明「在这儿」 */
+.navlink.on::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: 1px; height: 2px;
+  border-radius: 2px; background: linear-gradient(90deg, var(--ac), var(--ac3));
+}
+.spacer { flex: 1; }
+
+.search {
+  display: flex; align-items: center; gap: 7px; background: #fff;
+  border: 1px solid var(--line2); border-radius: 10px; padding: 0 11px; height: 36px;
+  min-width: 210px;
+  transition: border-color .16s, box-shadow .16s;
+}
+.search:focus-within { border-color: var(--ac); box-shadow: 0 0 0 3px var(--soft); }
+.search:focus-within svg { color: var(--ac); }
+/* 选择器要带上 [type=text]。框已经画在外层 .search 上了，里面这个 input 只出字；
+   写成 .search input 的话跟下面表单区的 input[type=text] 权重打平（都是一个类
+   一个元素），而那条在后面，于是它的 border / border-radius / padding 全生效 ——
+   搜索框里就多出一个小框，两个框叠在一起。
+   聚焦时同理：input:focus 会再给里面那个框加一圈蓝光，而外层 .search:focus-within
+   已经加过一圈了。所以这里把 box-shadow 也一并按掉，蓝光只由外层那一圈负责。 */
+.search input[type=text] {
+  border: 0; outline: 0; box-shadow: none; border-radius: 0; padding: 0;
+  font: inherit; font-size: 13.5px; width: 100%; background: 0;
+}
+.search svg { flex: none; color: var(--tx3); }
+
+/* ---------- 按钮 ---------- */
+/* 主按钮：白底 + 浅蓝一抹。
+   原来是蓝青实心渐变 + 一团蓝光，太抢；现在字是蓝的、底子基本是白的，
+   只在右下角扫过一点浅蓝。hover 时那一抹加深，不换配色。 */
+.bt {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  cursor: pointer; color: var(--actx);
+  background: var(--wash); border: 1px solid var(--acl);
+  border-radius: 10px; padding: 9px 17px; font-size: 13.5px; font-weight: 500;
+  box-shadow: var(--shac);
+  transition: background .2s, border-color .16s, box-shadow .18s, transform .12s;
+  white-space: nowrap;
+}
+.bt:hover { background: var(--washh); border-color: #B9D2FD; }
+.bt:active { transform: translateY(1px); box-shadow: none; }
+.bt:disabled {
+  background: #F7F8FA; color: #A9B4C4; border-color: var(--line2);
+  cursor: not-allowed; box-shadow: none; transform: none;
+}
+/* 次按钮：干净白底、灰字。主按钮已经很轻了，这个得再退一档才分得开。 */
+.bt.ghost {
+  background: #fff; color: var(--tx2); border-color: var(--line2); box-shadow: none;
+}
+.bt.ghost:hover { background: #F7F9FC; color: var(--actx); border-color: var(--acl); }
+.bt.sm { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
+.bt.danger { background: #fff; color: var(--err); border-color: var(--errline); box-shadow: none; }
+.bt.danger:hover { background: var(--errbg); box-shadow: none; }
+
+.linkbt {
+  border: 0; background: 0; cursor: pointer; color: var(--actx); font-size: 12.5px;
+  padding: 0; text-decoration: underline; text-decoration-color: var(--acl);
+}
+.linkbt:hover { text-decoration-color: currentColor; }
+.linkbt.mut { color: var(--tx3); }
+.linkbt.mut:hover { color: var(--tx2); }
+
+/* ---------- 汇总条 ---------- */
+.sum { display: flex; gap: 10px; padding: 26px 0 6px; flex-wrap: wrap; }
+/* 汇总条也错开进场，跟下面的卡片一个节奏 */
+.sum > * { animation: rise .3s cubic-bezier(.2, .7, .3, 1) backwards; }
+.sum > :nth-child(2) { animation-delay: 50ms; }
+.sum > :nth-child(3) { animation-delay: 100ms; }
+.sum > :nth-child(4) { animation-delay: 150ms; }
+.sum > :nth-child(5) { animation-delay: 200ms; }
+.sum > :nth-child(n+6) { animation-delay: 250ms; }
+.stat {
+  flex: 1 1 0; min-width: 132px; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--r); padding: 15px 17px; cursor: pointer; text-align: left;
+  position: relative; overflow: hidden;
+  transition: border-color .16s, box-shadow .2s, transform .2s cubic-bezier(.2, .7, .3, 1);
+}
+/* 顶边一道渐变，平时收起来（scaleX 0），hover / 选中时展开 */
+.stat::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--grad)); background-size: 200% 100%;
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .3s cubic-bezier(.2, .7, .3, 1);
+}
+.stat:hover::before, .stat.on::before { transform: scaleX(1); }
+.stat.on::before { animation: slide-bg 4s linear infinite; }
+/* 阴影从 var(--shh)（10px 28px 的一大团）压到一层薄的。选中/悬浮靠顶边那道渐变
+   和底色区分就够了，不需要再把整块抬起来打光。 */
+.stat:hover { border-color: var(--acl); box-shadow: var(--sh); transform: translateY(-1px); }
+.stat.on { border-color: var(--acl); background: var(--soft); box-shadow: none; }
+.stat b { display: block; font-size: 25px; font-weight: 600; letter-spacing: -.7px; line-height: 1.15; }
+.stat.on b {
+  /* 选中的那格数字本身也上渐变。文字裁切在 Chrome/Edge 上没问题；
+     万一不支持，color 那行还在，退回纯靛蓝。 */
+  color: var(--actx);
+  background: linear-gradient(100deg, var(--ac), var(--ac2) 60%, var(--ac3));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.stat span { display: block; margin-top: 3px; font-size: 12.5px; color: var(--tx2); }
+.stat.money b { font-size: 21px; }
+.stat.warn b { color: var(--wtx); }
+.stat.warn::before { background: linear-gradient(90deg, var(--wdot), #F7C860, var(--wdot)); }
+.stat.warn.on { border-color: var(--wline); background: var(--wbg); box-shadow: none; }
+/* 超时那格选中时不要蓝渐变文字，黄色本身就是它的意义 */
+.stat.warn.on b { color: var(--wtx); background: none; -webkit-text-fill-color: currentColor; }
+/* 「未收款」不是筛选按钮，不给 hover 反馈 */
+.stat.money::before { display: none; }
+.stat.money:hover { transform: none; border-color: var(--line); box-shadow: none; }
+
+/* ---------- 段标题 ---------- */
+.sec { display: flex; align-items: center; gap: 9px; margin: 34px 0 14px; }
+/* 段标题前面一小根渐变竖条。段落之间的分隔比纯文字明显，但不抢内容。 */
+.sec h2 {
+  font-size: 13px; font-weight: 600; color: var(--tx2); letter-spacing: .3px;
+  display: flex; align-items: center; gap: 8px;
+}
+.sec h2::before {
+  content: ''; width: 3px; height: 13px; border-radius: 2px; flex: none;
+  background: linear-gradient(180deg, var(--ac), var(--ac3));
+}
+.sec .n {
+  font-size: 11.5px; color: var(--actx); background: var(--soft);
+  border: 1px solid var(--acl);
+  border-radius: 6px; padding: 1px 7px; font-weight: 500;
+}
+/* 分隔线从左边的蓝往右淡出，不再是一根平铺的灰线 */
+.sec .ln {
+  flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--acl), var(--line) 40%, var(--line));
+}
+
+/* ---------- 卡片网格 ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 19px 20px 17px; position: relative; text-align: left; cursor: pointer;
+  display: block; width: 100%; color: inherit; text-decoration: none;
+  transition: border-color .16s, box-shadow .22s, transform .22s cubic-bezier(.2, .7, .3, 1);
+}
+
+/* 项目卡的渐变动效边框。
+ *
+ *  做法：一个撑在卡片外面 1.5px 的伪元素，铺一圈 conic 渐变，再用 mask 把中间挖空，
+ *  只留下那一圈 —— 所以它是「边框」而不是「背景」，卡片里的白底和字都不受影响。
+ *  转的是 --ang（文件开头 @property 注册过），不是转元素本身，卡片不会跟着歪。
+ *
+ *  平时半透明慢慢转，鼠标放上去才转满、转快。一直转是有代价的：几十张卡同时
+ *  重绘渐变，老机器风扇会响。所以默认速度压到 9 秒一圈，而且系统里勾了「减少
+ *  动态效果」就整个停（见文件末尾）。 */
+.card::before {
+  content: ''; position: absolute; inset: -1.5px; border-radius: calc(var(--r) + 1.5px);
+  padding: 1.5px; pointer-events: none;
+  /* 不支持 conic 的浏览器落到这行静态渐变上，边框还在，只是不转 */
+  background: linear-gradient(120deg, var(--grad));
+  background: conic-gradient(from var(--ang), var(--grad));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: .42;
+  animation: spin-ang 9s linear infinite;
+  transition: opacity .28s;
+}
+.card:hover::before, .card:focus-visible::before { opacity: 1; animation-duration: 2.6s; }
+.card:hover {
+  border-color: transparent;
+  box-shadow: 0 14px 34px -12px var(--cs, rgba(37, 99, 235, .34)), 0 2px 6px rgba(16, 24, 40, .05);
+  transform: translateY(-3px);
+}
+.card:active { transform: translateY(-1px); }
+
+/* 一张卡一个色。在办的项目就七八个，卡片长得一模一样时扫一眼分不出哪张是哪张；
+   边框分几种色相之后，「青圈那张是霞客」这种记忆自己会建立起来，比每次读标题快。
+ *
+ * 色相只在蓝 → 青 → 绿这一段里走：不掺紫，也不用黄和红 —— 那两个已经是
+ * 「超时」和「路径出错」的意思（.card.w / .card.bad），拿来做装饰就把警告说轻了。
+ *
+ * 只改三个自定义属性，不重写 ::before：
+ *   --grad  那一圈 conic 渐变的颜色，顺带也换掉卡里进度条当前段的颜色（继承）
+ *   --cg1/2 hover 时合同额那行文字的渐变
+ *   --cs    hover 时投影的颜色，跟着边框走才像是同一张卡的光
+ * 分桶在 ProjectCard.tsx 里按项目编号算，同一个项目永远是同一个颜色。
+ * 超时卡和出错卡在下面整段覆盖掉 ::before，所以它们不吃这里的色。 */
+/* 六档，从靛蓝一路走到翠绿，每档相邻两个明显能分开。
+   六档而不是五档：同时在办的项目就六个上下，六档正好让在办的卡两两不同色 ——
+   五档的话编号差 5 的两张（比如 29 和 34）会撞成一个颜色。 */
+.card.hue1 {            /* 靛蓝，主色那档 */
+  --grad: #2563EB, #60A5FA, #93C5FD, #60A5FA, #2563EB;
+  --cg1: #2563EB; --cg2: #60A5FA; --cs: rgba(37, 99, 235, .34);
+}
+.card.hue2 {            /* 天蓝 */
+  --grad: #0284C7, #38BDF8, #7DD3FC, #38BDF8, #0284C7;
+  --cg1: #0284C7; --cg2: #38BDF8; --cs: rgba(2, 132, 199, .34);
+}
+.card.hue3 {            /* 青 */
+  --grad: #0891B2, #22D3EE, #67E8F9, #22D3EE, #0891B2;
+  --cg1: #0891B2; --cg2: #22D3EE; --cs: rgba(8, 145, 178, .32);
+}
+.card.hue4 {            /* 蓝绿 */
+  --grad: #0D9488, #2DD4BF, #5EEAD4, #2DD4BF, #0D9488;
+  --cg1: #0D9488; --cg2: #2DD4BF; --cs: rgba(13, 148, 136, .32);
+}
+.card.hue5 {            /* 翠绿。绿是这一段的尽头，再往下就到黄了，不越过去 */
+  --grad: #059669, #34D399, #6EE7B7, #34D399, #059669;
+  --cg1: #059669; --cg2: #34D399; --cs: rgba(5, 150, 105, .3);
+}
+.card.hue6 {            /* 深宝蓝，整组里最沉的一档 */
+  --grad: #1E3A8A, #3B82F6, #60A5FA, #3B82F6, #1E3A8A;
+  --cg1: #1E3A8A; --cg2: #3B82F6; --cs: rgba(30, 58, 138, .34);
+}
+/* 每档错开起转的角度。负延迟表示「已经转了这么久」，动画本身还是从头到尾无缝的。
+   不错开的话满屏的卡会齐刷刷转到同一个角度，像一整块在闪；错开之后各转各的。 */
+.card.hue2::before { animation-delay: -1.5s; }
+.card.hue3::before { animation-delay: -3s; }
+.card.hue4::before { animation-delay: -4.5s; }
+.card.hue5::before { animation-delay: -6s; }
+.card.hue6::before { animation-delay: -7.5s; }
+
+.card.w { background: var(--wbg); border-color: var(--wline); }
+.card.bad { border-color: var(--errline); background: var(--errbg); }
+/* 超时/出错的卡不上蓝圈 —— 那圈是「一切正常」的装饰，套在警告卡上会冲掉颜色的意思。
+   换成同色系的渐变，动效保留，语义不变。 */
+.card.w::before { background: conic-gradient(from var(--ang), var(--wdot), #F8D888, var(--wdot)); }
+.card.bad::before { background: conic-gradient(from var(--ang), var(--err), #F97066, var(--err)); }
+.card.w:hover { box-shadow: 0 14px 34px -12px rgba(239, 176, 36, .42); }
+.card.bad:hover { box-shadow: 0 14px 34px -12px rgba(180, 35, 24, .3); }
+.card .no {
+  font: 600 11.5px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--tx3); letter-spacing: .6px;
+}
+.card h3 {
+  margin: 9px 0 3px; font-size: 15.5px; font-weight: 600; letter-spacing: -.2px; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  transition: color .16s;
+}
+/* 标题 hover 变色也跟着卡片那档走，不然边框是青的、标题是蓝的，像两套东西 */
+.card:hover h3 { color: var(--cg1, var(--actx)); }
+.card .cl { font-size: 12.5px; color: var(--tx2); }
+.tag {
+  position: absolute; top: 19px; right: 20px; font-size: 10.5px; font-weight: 500;
+  color: var(--actx); border-radius: 5px; padding: 2px 6px;
+  background: var(--wash); border: 1px solid var(--acl);
+}
+.tag.gray { color: var(--tx2); background: #F1F3F7; border-color: var(--line2); }
+
+.stage {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px;
+  background: var(--soft); color: var(--actx); border-radius: 999px;
+  border: 1px solid var(--acl);
+  padding: 4px 11px 4px 9px; font-size: 12px; font-weight: 500;
+}
+/* 当前阶段的点会呼吸一下。整张卡里只有这一个点在动，眼睛先落在「现在到哪了」。 */
+.stage i {
+  width: 5px; height: 5px; border-radius: 50%; background: var(--ac); flex: none;
+  animation: pulse 2.4s ease-out infinite;
+}
+.stage.gray { background: #F1F3F7; color: var(--tx2); border-color: var(--line2); }
+.stage.gray i { background: var(--tx3); animation: none; }
+
+.bar { display: flex; gap: 3px; margin-top: 14px; }
+.bar s { height: 3px; flex: 1; border-radius: 2px; background: #EDF0F5; transition: background .2s; }
+/* 当前那一段是流动的渐变，走过的那些是静态浅蓝 —— 一眼能分出「在这儿」和「过了」 */
+.bar s.d {
+  background: linear-gradient(90deg, var(--grad)); background-size: 200% 100%;
+  animation: slide-bg 3s linear infinite;
+}
+.bar s.c { background: var(--acl); }
+
+.meta {
+  display: flex; align-items: baseline; gap: 8px; margin-top: 15px;
+  padding-top: 14px; border-top: 1px solid var(--line);
+}
+.meta .m { font-size: 15px; font-weight: 600; letter-spacing: -.3px; }
+.meta .u { font-size: 12px; color: var(--tx2); }
+.meta .who { margin-left: auto; font-size: 12px; color: var(--tx2); }
+/* 合同额是卡上最贵的信息，hover 时给它上渐变，别的都不动。
+   --cg1/--cg2 由卡片的 hue 类给，没有就退回默认那档蓝→青。 */
+.card:hover .meta .m {
+  background: linear-gradient(100deg, var(--cg1, var(--ac)), var(--cg2, var(--ac3)));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.act { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 12px; color: var(--tx3); }
+.act.w { color: var(--wtx); }
+.act .d { width: 6px; height: 6px; border-radius: 50%; background: #D5DAE2; flex: none; }
+.act.w .d { background: var(--wdot); }
+.act .note {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tx2);
+}
+
+.ents { display: flex; gap: 5px; margin-top: 14px; flex-wrap: wrap; }
+.ents button {
+  font: inherit; font-size: 11.5px; color: var(--tx2); cursor: pointer;
+  border: 1px solid var(--line2); border-radius: 7px; padding: 3px 9px; background: #fff;
+  transition: color .14s, border-color .14s, background .14s, transform .14s;
+}
+.ents button:hover {
+  color: var(--actx); border-color: var(--ac); background: var(--soft); transform: translateY(-1px);
+}
+.ents button:active { transform: none; }
+
+/* ---------- 提示条 ---------- */
+.banner {
+  display: flex; align-items: center; gap: 10px; margin: 18px 0 0;
+  border-radius: 11px; padding: 11px 15px; font-size: 13px;
+  position: relative; overflow: hidden;
+  animation: rise .3s cubic-bezier(.2, .7, .3, 1) backwards;
+}
+/* 左边一道竖色条，提示条一多也能靠颜色分清哪条是哪类 */
+.banner::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+.banner.warn { background: var(--wbg); border: 1px solid var(--wline); color: var(--wtx); }
+.banner.warn::before { background: linear-gradient(180deg, var(--wdot), #F8D888); }
+.banner.err { background: var(--errbg); border: 1px solid var(--errline); color: var(--err); }
+.banner.err::before { background: linear-gradient(180deg, var(--err), #F97066); }
+.banner.info { background: var(--soft); border: 1px solid var(--acl); color: var(--actx); }
+.banner.info::before { background: linear-gradient(180deg, var(--ac), var(--ac3)); }
+.banner .spacer { flex: 1; }
+
+.empty {
+  text-align: center; padding: 70px 20px; color: var(--tx3); font-size: 13.5px;
+  border: 1px dashed var(--line2); border-radius: var(--r);
+  /* 极淡的一层蓝，空状态不至于是一块死白 */
+  background: linear-gradient(180deg, #fff, var(--soft));
+  animation: rise .3s cubic-bezier(.2, .7, .3, 1) backwards;
+}
+.empty b { display: block; color: var(--tx2); font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+
+.foot { padding: 40px 0 56px; color: var(--tx3); font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* ---------- 表单 ---------- */
+.field { display: block; margin-bottom: 14px; }
+.field > span { display: block; font-size: 12.5px; color: var(--tx2); margin-bottom: 5px; }
+.field > span em { color: var(--err); font-style: normal; }
+input[type=text], input[type=date], input[type=number], select, textarea {
+  width: 100%; border: 1px solid var(--line2); border-radius: 9px; padding: 8px 11px;
+  font: inherit; font-size: 13.5px; background: #fff; color: var(--tx);
+}
+textarea { resize: vertical; min-height: 92px; line-height: 1.6; }
+input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--ac); box-shadow: 0 0 0 3px var(--soft); }
+.row { display: flex; gap: 12px; }
+.row > * { flex: 1; min-width: 0; }
+.hint { font-size: 12px; color: var(--tx3); margin-top: 4px; }
+/* 提醒型说明：还是说明文字，不是报错，所以只换颜色不加边框图标。 */
+.hint.warn { color: var(--wtx); }
+
+/* ---------- 弹层 ---------- */
+.mask {
+  position: fixed; inset: 0; background: rgba(16, 24, 40, .34); z-index: 40;
+  display: grid; place-items: center; padding: 24px;
+  backdrop-filter: blur(2px);
+}
+.mask { animation: fade .18s ease-out both; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: #fff; border-radius: 16px; box-shadow: var(--shm);
+  width: 100%; max-width: 520px; max-height: 88vh; overflow: auto;
+  position: relative;
+  /* 同样是 backwards 不是 both：pop 的最后一帧写着 transform: none，
+     both 会把它一直填着，浏览器算成单位矩阵，于是弹窗自己也成了包含块。 */
+  animation: pop .26s cubic-bezier(.2, .8, .3, 1) backwards;
+}
+/* 弹窗顶上一道渐变。overflow:auto 会把它一起裁掉一点点，正好贴着圆角。 */
+.modal::before {
+  content: ''; position: sticky; top: 0; display: block; height: 3px; z-index: 2;
+  background: linear-gradient(90deg, var(--grad)); background-size: 200% 100%;
+  animation: slide-bg 6s linear infinite;
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+.modal.wide { max-width: 760px; }
+.modal.huge { max-width: min(1100px, 96vw); }
+.modal header {
+  display: flex; align-items: center; gap: 12px; padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1;
+}
+.modal header h2 { font-size: 15.5px; font-weight: 600; }
+.modal header .sub { font-size: 12.5px; color: var(--tx3); }
+.modal .body { padding: 18px 22px; }
+.modal footer {
+  display: flex; gap: 10px; justify-content: flex-end; padding: 14px 22px 18px;
+  border-top: 1px solid var(--line); position: sticky; bottom: 0; background: #fff;
+}
+.x {
+  margin-left: auto; border: 0; background: 0; cursor: pointer; color: var(--tx3);
+  font-size: 20px; line-height: 1; padding: 4px 6px; border-radius: 7px;
+}
+.x:hover { background: #F1F3F7; color: var(--tx); }
+
+/* ---------- 首页「今天」 ----------
+   一个项目一格，格子里是今天在这个项目上干了几件什么事。
+   跟下面 .feed 的区别是聚合方式：那边一行一条流水（跨天），这边一格一个项目（今天）。
+   所以这边用格子而不是行 —— 视觉上就不会被当成同一个列表的另一段。 */
+.today {
+  border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  overflow: hidden; box-shadow: var(--sh);
+  animation: rise .34s cubic-bezier(.2, .7, .3, 1) backwards;
+}
+/* 顶上那条：日期 + 今天多少动静 + 今天的钱。整块的抬头，浅蓝底跟内容分开。 */
+.today .th {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 11px 14px; background: var(--wash); border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.today .th .dt { font-size: 13.5px; font-weight: 600; color: var(--tx); letter-spacing: -.2px; }
+.today .th .cnt { color: var(--tx2); }
+/* 钱单独给个底：金额是全员可见的，今天进出多少该一眼看到，不跟条数混在一串灰字里。
+   收是绿的、付是靛蓝的 —— 不用红，红在这套配色里只表示出错。 */
+.today .th .mn {
+  font-weight: 500; border-radius: 6px; padding: 1px 7px; font-size: 12px;
+}
+.today .th .mn.in { color: var(--ok); background: var(--okbg); border: 1px solid #ABEFC6; }
+.today .th .mn.out { color: var(--actx); background: var(--soft); border: 1px solid var(--acl); }
+
+.today .tempty { padding: 22px 16px; color: var(--tx3); font-size: 13px; text-align: center; }
+
+/* 一行摆两格；窄了自己掉成一格。不用 auto-fill：项目卡那边格子宽 320，
+   这边内容短得多，auto-fill 会在宽屏上排出四五格，每格空一大半。 */
+.today .tg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) { .today .tg { grid-template-columns: 1fr; } }
+.today .tp {
+  display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+  padding: 12px 14px; border: 0; border-top: 1px solid var(--line);
+  background: #fff; cursor: pointer; font: inherit; text-align: left; color: inherit;
+  min-width: 0; position: relative; transition: background .14s, padding-left .16s;
+}
+/* 左边那道渐变竖条跟 .fi 一个语言 —— 同一个页面里「可点的一条/一格」应该是同一种反应 */
+.today .tp::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--ac), var(--ac3));
+  transform: scaleY(0); transition: transform .18s;
+}
+.today .tp:hover { background: var(--soft); padding-left: 17px; }
+.today .tp:hover::before { transform: scaleY(1); }
+/* 两列的时候左边那格右侧补一道竖线，不然两格之间只有空白，像一格特别宽 */
+.today .tp:nth-child(odd) { border-right: 1px solid var(--line); }
+/* 第一行不要上边框 —— 抬头那条已经有 border-bottom 了，再加就是两条线并排。
+   两列时头两格都算第一行。 */
+.today .tp:nth-child(-n+2) { border-top: 0; }
+@media (max-width: 860px) {
+  .today .tp:nth-child(odd) { border-right: 0; }
+  .today .tp:nth-child(2) { border-top: 1px solid var(--line); }
+}
+
+.today .tp .hd { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.today .tp .nm {
+  font-size: 13.5px; font-weight: 500; color: var(--tx); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.today .tp:hover .nm { color: var(--actx); }
+/* 进阶段：今天唯一算「进展」的事，给它整块里最实的那个底色 */
+.today .tp .stg {
+  flex: none; font-size: 11.5px; font-weight: 500; color: #fff;
+  background: linear-gradient(100deg, var(--ac), var(--ac2));
+  border-radius: 5px; padding: 2px 7px; white-space: nowrap;
+}
+.today .tp .tm { flex: none; margin-left: auto; font-size: 12px; color: var(--tx3); white-space: nowrap; }
+
+.today .tp .ks { display: flex; flex-wrap: wrap; gap: 5px; }
+.today .tp .kk {
+  font-size: 11.5px; color: var(--actx); background: var(--soft);
+  border: 1px solid var(--acl); border-radius: 5px; padding: 1px 6px; white-space: nowrap;
+}
+/* ×9 那个数字加重一点 —— 「施工日报 ×9」里有用的信息是 9 */
+.today .tp .kk b { font-weight: 600; }
+.today .tp .hh {
+  font-size: 12.5px; color: var(--tx2); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 「今天」底下那条：今日汇报。
+   摆在这块的底部而不是抬头里 —— 抬头是「今天发生了什么」，汇报是「把上面这些
+   收个尾」，顺序上在后面。原来那个「出一份汇报」是抬头右边一个小链接，
+   现在这条要放两个按钮 + 一句「几点自己出」，塞在抬头里会把日期挤到换行。
+   浅蓝底跟上面的白格子分开，跟抬头那条对称。 */
+.today .tsum {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; background: var(--wash); border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.today .tsum .lb { font-weight: 600; color: var(--tx); flex: none; }
+
+/* 出了没。三种状态各给一个颜色，扫一眼就分得开：
+   出了 = 绿、在跑 = 靛蓝、没出 = 灰。没出不用红 —— 傍晚六点前没出是正常的。 */
+.today .tsum .st {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+  border-radius: 6px; padding: 2px 8px; font-size: 12px; flex: none;
+}
+.today .tsum .st.ok { color: var(--ok); background: var(--okbg); border: 1px solid #ABEFC6; }
+.today .tsum .st.run { color: var(--actx); background: var(--soft); border: 1px solid var(--acl); }
+/* 通用的 .spin 是 15px，配 13.5px 的按钮文字。这个小标签只有 12px，
+   不缩一下转圈会比整块标签还高，把那一行撑起来。 */
+.today .tsum .st.run .spin { width: 11px; height: 11px; border-width: 1.5px; vertical-align: -2px; }
+.today .tsum .st.non { color: var(--tx3); background: #fff; border: 1px solid var(--line); }
+/* 文件名。长了截掉 —— 「20260814 每日汇报.pdf」这种不长，但脚本改了命名规则
+   也不该把按钮顶出去。悬停有完整路径。 */
+.today .tsum .st em {
+  font-style: normal; color: var(--tx2); max-width: 190px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 「工作日 18:10 自己出」。这句是这条里最容易被忽略也最该看到的信息 ——
+   看见它才知道不用天天来点那个按钮。所以贴着按钮放，不放在最左边。 */
+.today .tsum .au { color: var(--tx3); font-size: 12px; }
+
+@media (max-width: 640px) {
+  /* 窄屏上按钮换行到下一行，别让「查看今日汇报」被挤成两行字 */
+  .today .tsum .spacer { display: none; }
+  .today .tsum .au { flex: 1 1 100%; }
+}
+
+/* 首页跨项目动态。一行一条，扫一眼就知道最近动了什么。 */
+.feed {
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden;
+  box-shadow: var(--sh);
+  animation: rise .34s cubic-bezier(.2, .7, .3, 1) backwards;
+}
+.fi {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  border-top: 1px solid var(--line); cursor: pointer; font-size: 13px;
+  position: relative; transition: background .14s, padding-left .16s;
+}
+.fi:first-child { border-top: 0; }
+/* hover 那行左边冒出一道渐变竖条，同时整行往右让 3px —— 比只换底色更有反应 */
+.fi::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--ac), var(--ac3));
+  transform: scaleY(0); transition: transform .18s;
+}
+.fi:hover { background: var(--soft); padding-left: 17px; }
+.fi:hover::before { transform: scaleY(1); }
+.fi .k {
+  flex: none; font-size: 11.5px; color: var(--actx); background: var(--soft);
+  border: 1px solid var(--acl); border-radius: 5px; padding: 1px 6px; white-space: nowrap;
+  transition: color .14s, background .14s, border-color .14s;
+}
+.fi:hover .k { background: var(--washh); border-color: #B9D2FD; }
+.fi:hover .pj { color: var(--actx); }
+.fi .pj {
+  flex: none; max-width: 190px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--tx); font-weight: 500;
+}
+.fi .tx {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--tx2);
+}
+.fi .wn { flex: none; color: var(--tx3); font-size: 12px; white-space: nowrap; }
+@media (max-width: 720px) {
+  .fi { flex-wrap: wrap; gap: 6px 8px; }
+  .fi .tx { flex-basis: 100%; }
+}
+
+/* ---------- 白盒子 ----------
+   详情页侧栏、设置页那几块「白底 + 细边 + 圆角」原来是各处写行内样式，
+   现在收成一个类。加了顶部渐变细线和 hover 微抬，跟卡片一套语言。 */
+.panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+  position: relative; overflow: hidden;
+  transition: box-shadow .2s, border-color .2s;
+}
+.panel::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--grad)); background-size: 200% 100%;
+  opacity: .55; transition: opacity .2s;
+}
+.panel:hover { box-shadow: var(--sh); border-color: var(--line2); }
+.panel:hover::before { opacity: 1; animation: slide-bg 5s linear infinite; }
+.panel.off::before { background: var(--line2); opacity: 1; animation: none; }
+.panel.off:hover::before { animation: none; }
+/* 小标题。面板里、列表上面都用它，所以不挂在 .panel 下面。 */
+.ttl { font-size: 12px; color: var(--tx3); }
+
+/* 定时任务上那个时间。原来是个纯展示的小方块，现在点它直接进编辑 ——
+   一条任务里最常改的就是几点跑，让它自己看起来可点比让人去底下找按钮快。
+   hover 才描边：平时保持原来那个「标签」的样子，不然一排任务全是按钮框。 */
+.tmbt {
+  font-family: ui-monospace, Consolas, monospace; font-size: 13px;
+  color: var(--actx); background: var(--soft); border: 1px solid transparent;
+  border-radius: 5px; padding: 1px 7px; cursor: pointer;
+  transition: border-color .14s, background .14s;
+}
+.tmbt:hover { border-color: var(--ac); background: #fff; }
+
+/* 只读的一行值。改定时任务时脚本和项目不给动，用它显示 ——
+   长得像输入框但明显不是（灰底、没边框光标），比放个 disabled 的 select 干净。 */
+.ro {
+  font-size: 13.5px; color: var(--tx2); background: var(--wash);
+  border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px;
+}
+
+/* 「还活着」的小绿点 */
+.live {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none;
+  animation: beat 2.6s ease-out infinite;
+}
+@keyframes beat {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(6, 118, 71, .4); }
+  70% { box-shadow: 0 0 0 6px rgba(6, 118, 71, 0); }
+}
+
+/* ---------- 一次性提示 ----------
+   右下角滑进来，底下一条线走完就自己消失。--live 由组件按 ok/err 给不同时长，
+   跟 setTimeout 用的是同一个数。 */
+.toast {
+  position: fixed; right: 24px; bottom: 24px; z-index: 60; max-width: 420px;
+  border-radius: 11px; padding: 11px 15px; font-size: 13px;
+  box-shadow: var(--shh); white-space: pre-wrap; overflow: hidden;
+  animation: slide-in .28s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(18px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+.toast::after {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+  background: currentColor; opacity: .3; transform-origin: left;
+  animation: drain var(--live, 3000ms) linear both;
+}
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.toast.ok { background: var(--okbg); border: 1px solid #A6F0C6; color: var(--ok); }
+.toast.err { background: var(--errbg); border: 1px solid var(--errline); color: var(--err); }
+
+/* ---------- 行列表 ----------
+   文件浏览、款项这类「一行一条」的白框。跟 .feed 同一套手感：hover 冒一道竖条、
+   整行往右让一点。行本身的排版还在各自的组件里，这儿只管框和 hover。 */
+.list {
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  background: #fff; box-shadow: var(--sh);
+}
+.list > * { position: relative; transition: background .14s; }
+.list > *::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--ac), var(--ac3));
+  transform: scaleY(0); transition: transform .18s;
+}
+/* 行的 background 是组件里的行内样式（隔行浅色），比类选择器优先，
+   所以这儿得 !important 才能盖住 hover 那一下。 */
+.list > button:hover, .list > div:hover { background: var(--soft) !important; }
+.list > button:hover::before, .list > div:hover::before { transform: scaleY(1); }
+
+/* .rows：不能点的那种列表（记录页的动态和字段变更）。
+   分隔线交给这儿画，组件里不用再逐行算 borderTop。
+   hover 只给一层很浅的底色，方便顺着长列表读 —— 没有渐变竖条也没有手型，
+   免得看起来能点。 */
+.list.rows > * {
+  display: flex; gap: 10px; padding: 9px 14px; font-size: 13px;
+  border-top: 1px solid var(--line);
+}
+.list.rows > :first-child { border-top: 0; }
+.list.rows > *::before { display: none; }
+.list.rows > div:hover { background: #FBFCFE !important; }
+
+/* 动态里指向一个文件的那些行（.can）。文件名做成可点的，点开就是页内预览 ——
+   不用切到「文件」页再一层层翻进去。
+   只有文件名那一段可点，时间和类型不是；所以行本身不给手型，
+   免得整行看起来都能按。 */
+.list.rows > .can:hover { background: var(--soft) !important; }
+.list.rows .fileln {
+  min-width: 0; text-align: left; word-break: break-all;
+  /* .linkbt 是 12.5px，行里其他字是 13px，不对齐会看出来高一格 */
+  font: inherit;
+  /* 平时是正文的灰，不是蓝的 —— 一列十几行全蓝会花掉，
+     鼠标扫到才变蓝加下划线，那时候才需要「这个能点」的提示。 */
+  color: var(--tx2); text-decoration: none;
+}
+.list.rows > .can:hover .fileln,
+.list.rows .fileln:hover,
+.list.rows .fileln:focus-visible { color: var(--actx); text-decoration: underline; }
+/* 时间戳列。等宽对齐，一眼能顺着扫下来 */
+.list.rows .at {
+  flex: none; width: 106px; color: var(--tx3);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 720px) {
+  .list.rows > * { flex-wrap: wrap; gap: 4px 10px; }
+  .list.rows .at { width: 100%; }
+}
+
+/* ---------- 详情页两栏 ----------
+   宽屏是「正文 + 296px 侧栏」，窄屏一栏顺排。
+   断点取 900px：再窄下去正文只剩几十像素，记录那几行会挤成一列一个字。 */
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) 296px; gap: 24px; margin-top: 18px; }
+@media (max-width: 900px) {
+  .detail { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 页签 ----------
+   详情页的「记录 / 文件 / 款项」。下面那根线从中间往两边长出来。 */
+.tab {
+  border: 0; background: 0; cursor: pointer; font: inherit; font-size: 13.5px;
+  padding: 4px 2px; color: var(--tx2); position: relative;
+  transition: color .16s;
+}
+.tab:hover { color: var(--tx); }
+.tab.on { color: var(--actx); font-weight: 600; }
+.tab::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  border-radius: 2px; background: linear-gradient(90deg, var(--ac), var(--ac3));
+  transform: scaleX(0); transition: transform .22s cubic-bezier(.2, .7, .3, 1);
+}
+.tab.on::after { transform: scaleX(1); }
+
+/* ---------- 阶段胶囊 ----------
+   详情页上点一下就切阶段。原来是行内样式拼出来的，收到这儿好加动效。 */
+.pill {
+  border: 1px solid var(--line2); background: #fff; color: var(--tx2);
+  border-radius: 999px; padding: 5px 13px; font-size: 12.5px; cursor: pointer;
+  font: inherit; font-size: 12.5px;
+  transition: color .16s, border-color .16s, background .16s, transform .16s, box-shadow .18s;
+}
+.pill:hover { color: var(--actx); border-color: var(--acl); background: var(--soft); }
+.pill:active { transform: translateY(1px); }
+/* 当前阶段：跟主按钮一套，白底浅蓝一抹 + 蓝字，边框稍微实一点好认出「就是这个」。 */
+.pill.on {
+  color: var(--actx); border-color: var(--ac); font-weight: 500;
+  background: var(--wash); box-shadow: var(--shac);
+}
+.pill.on:hover { color: var(--actx); background: var(--washh); }
+
+/* ---------- 加载 ---------- */
+.spin {
+  display: inline-block; width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid var(--acl); border-top-color: var(--ac);
+  animation: turn .7s linear infinite; vertical-align: -3px;
+}
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* 系统里勾了「减少动态效果」就把上面那些全停掉。
+   只停动画，颜色和布局一点不改 —— 有人是真的会晕。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  /* 卡片边框那圈不转了，但要留着，所以让它保持完整不透明度的静态渐变 */
+  .card::before { opacity: .5; }
+}

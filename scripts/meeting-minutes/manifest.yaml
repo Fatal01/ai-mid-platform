@@ -1,0 +1,50 @@
+# 会议纪要生成。
+#
+# 输入只有文字 —— 你们自己先把腾讯会议的录音转成文本，这里不做语音识别。
+# 网页上是个能把文件拖进去的地方，也可以直接粘贴文字。
+
+name: 会议纪要
+description: 把会议记录整理成正式纪要，出 PDF 存到「03 会议纪要」。
+entry: run.py
+order: 10
+
+# 产物目录取模板里的 meeting_minutes_dir
+output_dir_key: meeting_minutes_dir
+
+# 后台跑：点了「开始」窗口就关，不用对着弹窗等。
+# 一份纪要要调一次模型，几十秒到一分多钟，期间可以接着干别的。
+# 项目详情页右边的「脚本运行」里会出现一条在跑的记录，跑完自己变成
+# 「点开看」，能直接打开生成的 PDF。
+background: true
+
+# 纪要不覆盖「最近动态」—— 那一栏留给施工日报的简述，
+# 纪要生成本身会作为一条动作记录进项目动态里。
+writes_note: false
+
+fields:
+  - key: transcript_files
+    label: 会议记录文件
+    type: files
+    accept: .txt,.md,.log,.srt,.vtt,.csv
+    multiple: true
+    placeholder: 把转录好的文本文件拖进来（txt / md / srt 都行）
+
+  - key: transcript_text
+    label: 或直接粘贴文字
+    type: textarea
+    placeholder: 文件和粘贴二选一，都给的话会合在一起处理
+
+  - key: meeting_date
+    label: 会议日期
+    type: date
+    required: true
+
+  - key: attendees
+    label: 参会人
+    type: text
+    placeholder: 用顿号或逗号分隔，留空则让 AI 从记录里提取
+
+  - key: topic
+    label: 会议主题
+    type: text
+    placeholder: 留空则让 AI 根据记录内容起一个（没配模型时退回项目名）
